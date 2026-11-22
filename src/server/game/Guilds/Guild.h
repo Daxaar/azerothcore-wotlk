@@ -22,6 +22,7 @@
 #include "ObjectMgr.h"
 #include "Optional.h"
 #include "Player.h"
+#include <functional>
 #include <set>
 #include <unordered_map>
 
@@ -718,7 +719,8 @@ public:
     void HandleAddNewRank(WorldSession* session, std::string_view name);
     void HandleRemoveRank(WorldSession* session, uint8 rankId);
     void HandleRemoveLowestRank(WorldSession* session);
-    void HandleMemberDepositMoney(WorldSession* session, uint32 amount);
+    using MoneyDepositAudit = std::function<void(CharacterDatabaseTransaction, uint32, uint64)>;
+    void HandleMemberDepositMoney(WorldSession* session, uint32 amount, MoneyDepositAudit audit = {});
     bool HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair = false);
     void HandleMemberLogout(WorldSession* session);
     void HandleDisband(WorldSession* session);

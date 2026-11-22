@@ -132,6 +132,12 @@ void ScriptMgr::OnPlayerMoneyChanged(Player* player, int32& amount)
     CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_MONEY_CHANGED, script->OnPlayerMoneyChanged(player, amount));
 }
 
+void ScriptMgr::OnPlayerCoinLootAwarded(Player* player, ObjectGuid source, uint32 entry, uint32 copper)
+{
+    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_COIN_LOOT_AWARDED,
+        script->OnPlayerCoinLootAwarded(player, source, entry, copper));
+}
+
 void ScriptMgr::OnPlayerBeforeLootMoney(Player* player, Loot* loot)
 {
     CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_BEFORE_LOOT_MONEY, script->OnPlayerBeforeLootMoney(player, loot));
