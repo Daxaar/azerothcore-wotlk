@@ -140,6 +140,7 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
 
     Loot* loot = nullptr;
     bool shareMoney = true;
+    uint32 taxableSourceEntry = 0;
 
     switch (guid.GetHigh())
     {
@@ -151,6 +152,8 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
                 if (go && ((go->GetOwnerGUID() == player->GetGUID() || go->IsWithinDistInMap(player))))
                 {
                     loot = &go->loot;
+                    if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST)
+                        taxableSourceEntry = go->GetEntry();
                 }
 
                 break;
@@ -186,6 +189,8 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
                     loot = &creature->loot;
                     if (creature->IsAlive())
                         shareMoney = false;
+                    else if (loot->loot_type == LOOT_CORPSE)
+                        taxableSourceEntry = creature->GetEntry();
                 }
                 else
                     player->SendLootError(guid, lootAllowed ? LOOT_ERROR_TOO_FAR : LOOT_ERROR_DIDNT_KILL);
@@ -208,6 +213,20 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
 
         sScriptMgr->OnPlayerBeforeLootMoney(player, loot);
         loot->NotifyMoneyRemoved();
+        auto awardMoney = [&](Player* recipient, uint32 amount)
+        {
+            if (!taxableSourceEntry)
+            {
+                recipient->ModifyMoney(amount);
+                return;
+            }
+
+            uint32 const before = recipient->GetMoney();
+            if (recipient->ModifyMoney(amount) && recipient->GetMoney() > before)
+                sScriptMgr->OnPlayerCoinLootAwarded(recipient, guid, taxableSourceEntry,
+                    recipient->GetMoney() - before);
+        };
+
         if (shareMoney && player->GetGroup())      //item, pickpocket and players can be looted only single player
         {
             Group* group = player->GetGroup();
@@ -241,7 +260,7 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
                         continue;
                 }
 
-                (*i)->ModifyMoney(finalGold);
+                awardMoney(*i, finalGold);
                 (*i)->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_LOOT_MONEY, finalGold);
 
                 WorldPacket data(SMSG_LOOT_MONEY_NOTIFY, 4 + 1);
@@ -268,7 +287,7 @@ void WorldSession::HandleLootMoneyOpcode(WorldPacket& /*recvData*/)
 
             if (award)
             {
-                player->ModifyMoney(finalGold);
+                awardMoney(player, finalGold);
                 player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_LOOT_MONEY, finalGold);
 
                 WorldPacket data(SMSG_LOOT_MONEY_NOTIFY, 4 + 1);

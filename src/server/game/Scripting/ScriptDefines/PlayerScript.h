@@ -237,6 +237,7 @@ enum PlayerHook
     PLAYERHOOK_ON_GET_TRAINER_SPELL_STATE,
     PLAYERHOOK_ON_AFTER_TRAIN_SPELL,
     PLAYERHOOK_ON_GET_QUEST_MIN_LEVEL,
+    PLAYERHOOK_ON_COIN_LOOT_AWARDED,
     PLAYERHOOK_END
 };
 
@@ -307,6 +308,8 @@ public:
     virtual void OnPlayerMoneyChanged(Player* /*player*/, int32& /*amount*/) { }
 
     // Called before looted money is added to a player
+    virtual void OnPlayerCoinLootAwarded(Player* /*player*/, ObjectGuid /*source*/, uint32 /*entry*/, uint32 /*copper*/) {}
+
     virtual void OnPlayerBeforeLootMoney(Player* /*player*/, Loot* /*loot*/) {}
 
     // Called before loot is sent to a player

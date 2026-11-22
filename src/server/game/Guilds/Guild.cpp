@@ -1713,7 +1713,7 @@ void Guild::HandleRemoveRank(WorldSession* session, uint8 rankId)
     _BroadcastEvent(GE_RANK_DELETED, ObjectGuid::Empty, std::to_string(m_ranks.size()));
 }
 
-void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
+void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount, MoneyDepositAudit audit)
 {
     Player* player = session->GetPlayer();
 
@@ -1727,13 +1727,18 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
     }
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+    uint64 const bankBefore = m_bankMoney;
+    uint32 const walletBefore = player->GetMoney();
     _ModifyBankMoney(trans, amount, true);
 
     player->ModifyMoney(-int32(amount));
     player->SaveGoldToDB(trans);
     _LogBankEvent(trans, GUILD_BANK_LOG_DEPOSIT_MONEY, uint8(0), player->GetGUID(), amount);
 
-    CharacterDatabase.CommitTransaction(trans);
+    if (audit)
+        audit(trans, walletBefore - std::min(walletBefore, player->GetMoney()), m_bankMoney - bankBefore);
+    else
+        CharacterDatabase.CommitTransaction(trans);
 
     if (session->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
