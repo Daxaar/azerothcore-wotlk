@@ -1712,11 +1712,20 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount, Money
     Player* player = session->GetPlayer();
 
     // Call script after validation and before money transfer.
+    uint32 const requestedAmount = amount;
     sScriptMgr->OnGuildMemberDepositMoney(this, player, amount);
+    if (audit && (amount != requestedAmount || player->GetMoney() < amount))
+    {
+        audit({}, 0, 0);
+        return;
+    }
 
     if (m_bankMoney > GUILD_BANK_MONEY_LIMIT - amount)
     {
-        SendCommandResult(session, GUILD_COMMAND_MOVE_ITEM, ERR_GUILD_BANK_FULL);
+        if (audit)
+            audit({}, 0, 0);
+        else
+            SendCommandResult(session, GUILD_COMMAND_MOVE_ITEM, ERR_GUILD_BANK_FULL);
         return;
     }
 
@@ -1730,7 +1739,7 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount, Money
     _LogBankEvent(trans, GUILD_BANK_LOG_DEPOSIT_MONEY, uint8(0), player->GetGUID(), amount);
 
     if (audit)
-        audit(trans, walletBefore - std::min(walletBefore, player->GetMoney()), m_bankMoney - bankBefore);
+        audit(trans, int64(walletBefore) - player->GetMoney(), m_bankMoney - bankBefore);
     else
         CharacterDatabase.CommitTransaction(trans);
 

@@ -719,7 +719,7 @@ public:
     void HandleAddNewRank(WorldSession* session, std::string_view name);
     void HandleRemoveRank(WorldSession* session, uint8 rankId);
     void HandleRemoveLowestRank(WorldSession* session);
-    using MoneyDepositAudit = std::function<void(CharacterDatabaseTransaction, uint32, uint64)>;
+    using MoneyDepositAudit = std::function<void(CharacterDatabaseTransaction, int64, uint64)>;
     void HandleMemberDepositMoney(WorldSession* session, uint32 amount, MoneyDepositAudit audit = {});
     bool HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair = false);
     void HandleMemberLogout(WorldSession* session);
